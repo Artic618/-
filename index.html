@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Моя неделя</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="weeknav">
+    <button id="prevWeek" class="icon" aria-label="Предыдущая неделя">‹</button>
+    <div class="weektitle">
+      <strong id="weekNo">Неделя 14</strong>
+      <span id="weekRange">30 ноября – 6 декабря</span>
+    </div>
+    <button id="nextWeek" class="icon" aria-label="Следующая неделя">›</button>
+  </div>
+  <div class="topbtns">
+    <button id="todayBtn" class="ghost">Сегодня</button>
+    <button id="toolsBtn" class="ghost" aria-haspopup="dialog">Неделя и данные</button>
+  </div>
+</header>
+
+<main>
+  <nav id="strip" class="strip" aria-label="Дни недели"></nav>
+
+  <section class="day">
+    <div class="dayhead">
+      <h1 id="dayTitle">Четверг, 3 декабря</h1>
+      <button id="addBtn" class="primary">Добавить событие</button>
+    </div>
+    <ul id="totals" class="totals"></ul>
+    <ol id="timeline" class="timeline"></ol>
+    <div id="empty" class="empty" hidden>
+      <p>На этот день ничего нет.</p>
+      <p>Добавь событие или скопируй всю неделю в разделе «Неделя и данные».</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="editDlg">
+  <form method="dialog" id="editForm">
+    <h2 id="editTitle">Событие</h2>
+    <label>Название <input id="fTitle" required maxlength="120"></label>
+    <div class="row">
+      <label>Начало <input id="fStart" type="time" required></label>
+      <label>Конец <input id="fEnd" type="time" required></label>
+    </div>
+    <label>Дата <input id="fDate" type="date" required></label>
+    <label>Категория <select id="fCat"></select></label>
+    <label>Место или заметка <input id="fPlace" maxlength="120"></label>
+    <p id="fError" class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="delBtn" class="danger">Удалить</button>
+      <span class="grow"></span>
+      <button type="button" id="cancelBtn" class="ghost">Отмена</button>
+      <button type="submit" id="saveBtn" class="primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="toolsDlg">
+  <h2>Неделя и данные</h2>
+  <h3>Эта неделя</h3>
+  <div class="stack">
+    <button id="copyFromPrev" class="ghost">Взять расписание прошлой недели</button>
+    <button id="copyToNext" class="ghost">Скопировать эту неделю на следующую</button>
+    <button id="clearWeek" class="danger-ghost">Очистить неделю</button>
+  </div>
+  <h3>Данные</h3>
+  <div class="stack">
+    <button id="exportBtn" class="ghost">Скачать копию (JSON)</button>
+    <button id="importBtn" class="ghost">Загрузить копию</button>
+    <input id="importFile" type="file" accept="application/json" hidden>
+    <button id="resetBtn" class="danger-ghost">Вернуть исходное расписание</button>
+  </div>
+  <p id="toolsMsg" class="note" role="status"></p>
+  <div class="actions"><span class="grow"></span><button id="closeTools" class="primary">Готово</button></div>
+</dialog>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
