@@ -8,6 +8,9 @@ const DAYS_FULL = ['Воскресенье','Понедельник','Вторн
 const DAYS_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const WEEK14_MONDAY = '2026-11-30'; // «Неделя 14» — отсчёт номеров недель
 const DAY_FROM = 5*60+40, DAY_TO = 22*60;
+const TEMPLATE_MONDAY = '2026-11-30'; // обычная неделя: по ней автоматически заполняются следующие
+const LAST_FILLED_MONDAY = '2026-12-07'; // дальше расписание повторяется само
+const CLEARED_KEY = 'myweek.cleared.v1';
 
 let events = load();
 let selected = iso(new Date());
@@ -23,6 +26,18 @@ function load(){
   return clone(window.DEFAULT_EVENTS || []);
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(events)); }catch(e){} }
+function loadCleared(){ try{ const v=JSON.parse(localStorage.getItem(CLEARED_KEY)); if(Array.isArray(v)) return v; }catch(e){} return []; }
+let cleared = loadCleared();
+function saveCleared(){ try{ localStorage.setItem(CLEARED_KEY, JSON.stringify(cleared)); }catch(e){} }
+function markCleared(mon){ if(!cleared.includes(mon)){ cleared.push(mon); saveCleared(); } }
+function unmarkCleared(mon){ if(cleared.includes(mon)){ cleared=cleared.filter(m=>m!==mon); saveCleared(); } }
+/* Пустая неделя в будущем заполняется по образцу обычной недели */
+function ensureWeek(mon){
+  if(mon <= LAST_FILLED_MONDAY || cleared.includes(mon)) return;
+  if(weekEvents(mon).length) return;
+  if(!weekEvents(TEMPLATE_MONDAY).length) return;
+  copyWeek(TEMPLATE_MONDAY, mon);
+}
 function uid(){ return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 
 /* ---------- даты ---------- */
@@ -42,6 +57,7 @@ function dayEvents(s){ return events.filter(e=>e.date===s).sort((a,b)=>mins(a.st
 /* ---------- отрисовка ---------- */
 function render(){
   const mon = mondayOf(selected);
+  ensureWeek(mon);
   $('weekNo').textContent = 'Неделя ' + weekNumber(mon);
   $('weekRange').textContent = rangeText(mon);
   renderStrip(mon);
@@ -143,7 +159,9 @@ $('editForm').addEventListener('submit',ev=>{
 function err(msg){ const p=$('fError'); p.textContent=msg; p.hidden=false; }
 $('delBtn').addEventListener('click',()=>{
   if(!confirm('Удалить это событие?')) return;
-  events=events.filter(x=>x.id!==editingId); save(); dlg.close(); render();
+  events=events.filter(x=>x.id!==editingId);
+  const _m=mondayOf(selected); if(!weekEvents(_m).length) markCleared(_m);
+  save(); dlg.close(); render();
 });
 
 /* ---------- недели ---------- */
@@ -153,7 +171,7 @@ function copyWeek(fromMon,toMon){
   const src=weekEvents(fromMon);
   events=events.filter(e=>!(e.date>=toMon && e.date<=addDays(toMon,6)));
   src.forEach(e=>events.push({...e,id:uid(),date:addDays(e.date,shift)}));
-  save(); return src.length;
+  unmarkCleared(toMon); save(); return src.length;
 }
 const tools=$('toolsDlg');
 function msg(t){ $('toolsMsg').textContent=t; }
@@ -174,7 +192,7 @@ $('copyToNext').addEventListener('click',()=>{
 $('clearWeek').addEventListener('click',()=>{
   const mon=mondayOf(selected);
   if(!confirm('Удалить все события этой недели?')) return;
-  events=events.filter(e=>!(e.date>=mon && e.date<=addDays(mon,6))); save(); render(); msg('Неделя очищена.');
+  events=events.filter(e=>!(e.date>=mon && e.date<=addDays(mon,6))); markCleared(mon); save(); render(); msg('Неделя очищена.');
 });
 $('prevWeek').addEventListener('click',()=>{ selected=addDays(selected,-7); render(); });
 $('nextWeek').addEventListener('click',()=>{ selected=addDays(selected,7); render(); });
@@ -196,7 +214,7 @@ $('importFile').addEventListener('change',ev=>{
       if(!Array.isArray(v)||!v.every(e=>e&&e.date&&e.start&&e.end&&e.title)) throw new Error();
       if(!confirm('Текущее расписание будет заменено данными из файла. Продолжить?')) return;
       events=v.map(e=>({id:e.id||uid(),date:e.date,start:e.start,end:e.end,cat:CATS.includes(e.cat)?e.cat:'Отдых',title:String(e.title),place:e.place||''}));
-      save(); render(); msg('Загружено событий: '+events.length+'.');
+      cleared=[]; saveCleared(); save(); render(); msg('Загружено событий: '+events.length+'.');
     }catch(_){ msg('Не получилось прочитать файл. Нужен JSON, который скачан из этого приложения.'); }
     ev.target.value='';
   };
@@ -204,12 +222,12 @@ $('importFile').addEventListener('change',ev=>{
 });
 $('resetBtn').addEventListener('click',()=>{
   if(!confirm('Все твои правки пропадут, вернётся исходное расписание. Продолжить?')) return;
-  events=clone(window.DEFAULT_EVENTS||[]); save(); render(); msg('Исходное расписание восстановлено.');
+  events=clone(window.DEFAULT_EVENTS||[]); cleared=[]; saveCleared(); save(); render(); msg('Исходное расписание восстановлено.');
 });
 
 /* первый показ: если сегодня вне данных — открыть ближайшую неделю с событиями */
 (function init(){
-  if(!weekEvents(mondayOf(selected)).length && events.length){
+  if(mondayOf(selected) <= LAST_FILLED_MONDAY && !weekEvents(mondayOf(selected)).length && events.length){
     const dates=events.map(e=>e.date).sort();
     selected = selected<dates[0] ? dates[0] : dates[dates.length-1];
   }
